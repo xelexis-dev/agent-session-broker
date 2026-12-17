@@ -6,7 +6,7 @@ import (
 )
 
 // RecommendedClientVersion is the published npm version required by release preparation.
-const RecommendedClientVersion = "1.3.3"
+const RecommendedClientVersion = "1.3.4"
 
 type versionKey struct{}
 

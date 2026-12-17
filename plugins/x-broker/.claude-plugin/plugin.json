@@ -1,6 +1,6 @@
 {
   "name": "x-broker",
-  "version": "1.3.3",
+  "version": "1.3.4",
   "description": "Connect this Claude Code conversation to an Agent Session Broker project through the x-broker MCP client",
   "author": {
     "name": "xelexis"
@@ -43,7 +43,7 @@
       "command": "node",
       "args": [
         "${CLAUDE_PLUGIN_ROOT}/launcher/x-broker.cjs",
-        "@xelexis/x-broker@1.3.3",
+        "@xelexis/x-broker@1.3.4",
         "--claude-project-dir",
         "${CLAUDE_PROJECT_DIR}",
         "--broker-url",

@@ -2,11 +2,11 @@ package channel
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
+	"os"
 	"sync"
 	"time"
 
@@ -37,10 +37,12 @@ func terminalProjectError(err error) bool {
 	var p *projectRefusalError
 	return errors.As(err, &p) && p.terminal
 }
-func credentialSource(token string) string {
-	sum := sha256.Sum256([]byte(token))
-	return hex.EncodeToString(sum[:])
-}
+func credentialSource(token string) string { return clientstate.CredentialSource(token) }
+
+const (
+	projectSaveFull   = "project-knowledge-full"
+	projectSaveFailed = "project-knowledge-save-failed"
+)
 
 type projectTracker struct {
 	mu         sync.Mutex
@@ -49,32 +51,98 @@ type projectTracker struct {
 	store      *clientstate.Store
 	scope      string
 	entries    map[string]clientstate.ProjectKnowledge
+	dirty      map[string]bool
+	live       map[string]bool
+	saveCode   string
 }
 
 func newProjectTracker(store *clientstate.Store, scope string) (*projectTracker, error) {
-	entries := map[string]clientstate.ProjectKnowledge{}
+	p := &projectTracker{
+		revisions: map[string]uint64{}, store: store, scope: scope,
+		entries: map[string]clientstate.ProjectKnowledge{}, dirty: map[string]bool{}, live: map[string]bool{},
+	}
 	if store != nil {
-		var err error
-		entries, err = store.LoadProjectKnowledge(scope)
+		entries, err := store.LoadProjectKnowledge(scope)
 		if err != nil {
-			return &projectTracker{revisions: map[string]uint64{}, store: store, scope: scope, entries: map[string]clientstate.ProjectKnowledge{}, stateError: err}, err
+			p.stateError = err
+			return p, err
 		}
+		p.entries = entries
 	}
-	return &projectTracker{revisions: map[string]uint64{}, store: store, scope: scope, entries: entries}, nil
+	return p, nil
 }
+
+func (p *projectTracker) set(key string, value clientstate.ProjectKnowledge, clear bool) {
+	p.entries[key] = value
+	p.dirty[key] = p.dirty[key] || clear
+	p.live[key] = true
+}
+
 func (p *projectTracker) saveLocked() {
-	if p.store != nil {
-		if err := p.store.SaveProjectKnowledge(p.scope, p.entries); err != nil {
-			p.stateError = errors.New("project knowledge could not be saved")
+	if p.store == nil {
+		return
+	}
+	changes := make(map[string]clientstate.ProjectChange, len(p.dirty))
+	for key, clear := range p.dirty {
+		changes[key] = clientstate.ProjectChange{Value: p.entries[key], Clear: clear}
+	}
+	result, err := p.store.SaveProjectKnowledge(p.scope, changes, func(key string) bool { return p.live[key] })
+	code := ""
+	switch {
+	case errors.Is(err, clientstate.ErrProjectKnowledgeFull):
+		code = projectSaveFull
+	case err != nil:
+		code = projectSaveFailed
+	}
+	if result.Keys != nil {
+		for key := range p.dirty {
+			if !result.Unsaved[key] {
+				delete(p.dirty, key)
+			}
+		}
+		for key, value := range p.entries {
+			_, dirty := p.dirty[key]
+			if !result.Keys[key] && !p.live[key] && !dirty && value.Terminal == "" {
+				delete(p.entries, key)
+			}
+		}
+		if result.Removed > 0 {
+			fmt.Fprintf(os.Stderr, "client-project-knowledge event=compacted entries=%d bytes=%d removed=%d\n", result.Entries, result.Bytes, result.Removed)
 		}
 	}
+	if p.saveCode != code {
+		event := code
+		if event == "" {
+			event = "recovered"
+		}
+		fmt.Fprintf(os.Stderr, "client-project-knowledge event=%s entries=%d bytes=%d removed=%d\n", event, result.Entries, result.Bytes, result.Removed)
+		p.saveCode = code
+	}
 }
+
+func (p *projectTracker) saveMessage() string {
+	if p == nil {
+		return ""
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	switch p.saveCode {
+	case projectSaveFull:
+		return "project-knowledge-full: Local project knowledge is full of stop marks and active entries. Recent changes are kept only in this process and are retried on the next save. Stop marks are never removed automatically; see xbroker_docs topic=errors."
+	case projectSaveFailed:
+		return "project-knowledge-save-failed: Local project knowledge could not be saved. Recent changes are kept only in this process and are retried on the next save."
+	default:
+		return ""
+	}
+}
+
 func (p *projectTracker) generation(source string) string {
 	if p == nil {
 		return ""
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	p.live[source] = true
 	return p.entries[source].GenerationID
 }
 func (p *projectTracker) hint(source string) string {
@@ -83,6 +151,7 @@ func (p *projectTracker) hint(source string) string {
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	p.live[source] = true
 	v := p.entries[source]
 	if v.Supported {
 		return v.GenerationID
@@ -115,13 +184,13 @@ func (p *projectTracker) learn(source, parent, generation string, supported bool
 		v.GenerationID = generation
 		v.Supported = true
 	}
-	p.entries[source] = v
+	p.set(source, v, false)
 	if parent != "" {
 		parentValue := v
 		if prior := p.entries[parent]; prior.Terminal != "" {
 			parentValue.Terminal = prior.Terminal
 		}
-		p.entries[parent] = parentValue
+		p.set(parent, parentValue, false)
 	}
 	p.saveLocked()
 }
@@ -136,7 +205,7 @@ func (p *projectTracker) reset(source string) {
 	v := p.entries[source]
 	v.Supported = false
 	v.Terminal = ""
-	p.entries[source] = v
+	p.set(source, v, true)
 	p.saveLocked()
 }
 func (p *projectTracker) terminal(source string) error {
@@ -148,6 +217,7 @@ func (p *projectTracker) terminal(source string) error {
 	if p.stateError != nil {
 		return p.stateError
 	}
+	p.live[source] = true
 	v := p.entries[source]
 	if v.Terminal != "" {
 		return &projectRefusalError{v.Terminal, true}
@@ -164,6 +234,7 @@ func (p *projectTracker) refusal(source string, status int, body []byte) error {
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	p.live[source] = true
 	v := p.entries[source]
 	// A refusal can never teach feature support or a generation.
 	if !v.Supported {
@@ -174,7 +245,7 @@ func (p *projectTracker) refusal(source string, status int, body []byte) error {
 		for key, known := range p.entries {
 			if known.Supported && known.GenerationID == v.GenerationID {
 				known.Terminal = payload.ErrorCode
-				p.entries[key] = known
+				p.set(key, known, false)
 			}
 		}
 		p.saveLocked()
@@ -278,9 +349,10 @@ func rememberProjectRefusal(b *ingressBinding, u Upstream) {
 	defer p.mu.Unlock()
 	generation := actual.expectedProjectGeneration
 	if generation == "" {
+		p.live[actual.projectSource] = true
 		generation = p.entries[actual.projectSource].GenerationID
 	}
-	p.entries["registration:"+id] = clientstate.ProjectKnowledge{GenerationID: generation, Terminal: "project_deleted"}
+	p.set("registration:"+id, clientstate.ProjectKnowledge{GenerationID: generation, Terminal: "project_deleted"}, false)
 	p.saveLocked()
 }
 func resetProjectUpstream(u Upstream) {
@@ -297,7 +369,9 @@ func projectRegistrationStopped(u Upstream, id string) bool {
 	p := actual.projectState
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	return p.entries["registration:"+id].Terminal != ""
+	key := "registration:" + id
+	p.live[key] = true
+	return p.entries[key].Terminal != ""
 }
 
 // Explicit recovery of a deleted project's saved proof must never repair by registering anew.
@@ -312,7 +386,7 @@ func registerProjectSafe(ctx context.Context, u Upstream, b *ingressBinding, o d
 		actual := projectUpstream(u)
 		p := actual.projectState
 		p.mu.Lock()
-		p.entries["registration:"+saved] = clientstate.ProjectKnowledge{}
+		p.set("registration:"+saved, clientstate.ProjectKnowledge{}, true)
 		p.saveLocked()
 		p.mu.Unlock()
 		return result, nil
@@ -330,11 +404,12 @@ func (p *projectTracker) inherit(source, parent string) {
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	p.live[source], p.live[parent] = true, true
 	if _, known := p.entries[source]; known {
 		return
 	}
 	if evidence := p.entries[parent]; evidence.Supported {
-		p.entries[source] = evidence
+		p.set(source, evidence, false)
 		p.saveLocked()
 	}
 }

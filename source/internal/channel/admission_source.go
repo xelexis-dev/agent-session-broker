@@ -3,8 +3,6 @@ package channel
 import (
 	"context"
 	"crypto/rand"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"time"
 
@@ -13,8 +11,7 @@ import (
 
 // This fingerprint is state-only. Never include it in diagnostics or guidance.
 func (c *deviceAuthClient) admissionFingerprint() string {
-	sum := sha256.Sum256([]byte(c.projectToken))
-	return hex.EncodeToString(sum[:])
+	return credentialSource(c.projectToken)
 }
 func (o durableOptions) admissionFingerprint() string {
 	if source, ok := o.device.authorizer.(interface{ admissionFingerprint() string }); ok {

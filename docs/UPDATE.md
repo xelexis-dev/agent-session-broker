@@ -4,6 +4,14 @@ English | [한국어](UPDATE.ko.md)
 
 Earlier tags without release notes: 0.1.0–0.1.11, 0.2.0.
 
+## 1.3.4 (2026-12-17)
+
+- Client 1.3.4 fixes registration getting stuck when local project knowledge reaches 64 KiB. The client prunes old credential entries and preserves saved stop marks. See the `errors` topic in `xbroker_docs` if `project-knowledge-*` warnings persist.
+- Update the Claude Code or Codex plugin to install the pinned client 1.3.4. For a manual MCP entry, install `@xelexis/x-broker@1.3.4` or update the npx pin, then restart the MCP server. Reconnect MCP and restart or upgrade every remaining 1.3.3 client in the same project so it reloads local project knowledge.
+- Returning to client 1.3.3 can bring the defect back after roughly 125 new credentials in the same project. Keep the existing client state so saved stop marks are preserved.
+- Client and server 1.3.4 are built with Go 1.27.5, which fixes Go standard library security issues in `net/http` and `encoding/json`.
+- Server 1.3.4 recommends client 1.3.4. Server behavior and data formats are unchanged. Replacing a 1.3.3 server is optional.
+
 ## 1.3.3 (2026-11-18)
 
 - Claude Code plugin: connect each repository to its own broker project on one PC. Claude Code keeps plugin settings for the whole user account, so the plugin's broker URL and token cannot differ per repository. The optional file `~/.config/x-broker/claude-plugin.json` in your account's home folder maps a folder to a broker URL and the absolute path of a private token file, optionally with a tool profile. Subfolders use the entry of the nearest mapped folder; other folders keep the plugin settings. The token itself never goes into this file. On macOS and Linux the file must be owner-only, in real folders you own. An unsafe or invalid file stops the x-broker server with one fixed line instead of falling back to the plugin settings. The plugin never reads settings from inside a repository. The Codex plugin and manual MCP entries are unchanged. See "Different projects per repository (Claude Code)" in the agent guide; the Claude Code plugin on Windows remains unverified.

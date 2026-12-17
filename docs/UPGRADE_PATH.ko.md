@@ -7,9 +7,15 @@
 새 릴리스의 GitHub Release는 서버 실행파일 4개와 LICENSE·THIRD_PARTY_NOTICES 2개(총 6개 자산)를 제공합니다. Windows·macOS·Linux 클라이언트는 `npm view @xelexis/x-broker version`으로 게시된 버전을 확인하고 `npx -y @xelexis/x-broker@<버전> --version`으로 준비한 뒤 MCP를 재연결합니다. 기존 클라이언트 상태와 자격증명은 유지합니다. 서버만 바뀐 릴리스는 npm 게시를 생략할 수 있습니다. 0.14.0 이하의 기존 Release와 클라이언트 다운로드 이력은 유지되며 아래 버전별 실행파일 안내는 당시 배포 방식의 역사 기록입니다.
 
 
-이 안내는 **1.3.3까지**의 업데이트와 데이터 이전 경로를 다룹니다. 실행파일 교체 방법은 [설치 안내](https://github.com/xelexis-dev/agent-session-broker#readme), 버전별 파일과 변경 사항은 [공개 릴리스](https://github.com/xelexis-dev/agent-session-broker/releases)에서 확인하세요. 1.0.2 이하의 파일은 [이전 배포 저장소](https://github.com/xelexis-dev/agent-session-broker-deploy/releases)에 그대로 있습니다. 1.0.3보다 오래된 버전의 Docker 이미지는 더 이상 제공하지 않으므로, 그 버전을 거치거나 되돌릴 때는 서버 실행파일을 사용하세요.
+이 안내는 **1.3.4까지**의 업데이트와 데이터 이전 경로를 다룹니다. 실행파일 교체 방법은 [설치 안내](https://github.com/xelexis-dev/agent-session-broker#readme), 버전별 파일과 변경 사항은 [공개 릴리스](https://github.com/xelexis-dev/agent-session-broker/releases)에서 확인하세요. 1.0.2 이하의 파일은 [이전 배포 저장소](https://github.com/xelexis-dev/agent-session-broker-deploy/releases)에 그대로 있습니다. 1.0.3보다 오래된 버전의 Docker 이미지는 더 이상 제공하지 않으므로, 그 버전을 거치거나 되돌릴 때는 서버 실행파일을 사용하세요.
 
 0.20.0은 npm 클라이언트만 게시됐고 서버 Release는 없습니다. 서버와 클라이언트를 함께 제공하는 릴리스 후보는 0.20.1부터입니다.
+
+## 1.3.3 → 1.3.4
+
+클라이언트 1.3.4는 로컬 프로젝트 지식이 64 KiB에 도달하면 등록이 막히는 문제를 고칩니다. Claude Code 또는 Codex 플러그인을 업데이트하세요. 수동 MCP 항목은 `@xelexis/x-broker@1.3.4`를 설치하세요. MCP 서버를 재시작하고 각 대화를 다시 연결하세요. 그 뒤 같은 프로젝트에 남은 1.3.3 클라이언트를 모두 재시작하거나 업그레이드해 로컬 프로젝트 지식을 다시 읽게 하세요. 기존 클라이언트 상태와 자격증명은 유지하세요. 클라이언트 1.3.3으로 돌아가면 같은 프로젝트에서 새 자격증명을 약 125개 사용한 뒤 문제가 다시 생길 수 있습니다.
+
+서버 1.3.3 교체는 선택입니다. 서버 1.3.4는 권장 클라이언트 버전만 바꿉니다. 교체하려면 서버를 중지하고 전체 업무 데이터를 백업한 뒤 1.3.4를 설치하고 각 대화를 다시 연결하세요. 서버를 되돌릴 때는 전체 백업과 서버 1.3.3을 함께 복원하세요.
 
 ## 1.3.2 → 1.3.3
 

@@ -81,6 +81,9 @@ func authVersions(ctx context.Context, upstream Upstream, out authStatus, host .
 	if !state.Compatible {
 		out.Message = state.Message
 	}
+	if actual := projectUpstream(upstream); actual != nil && out.Message == "" {
+		out.Message = actual.projectState.saveMessage()
+	}
 	return out
 }
 

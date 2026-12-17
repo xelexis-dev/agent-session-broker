@@ -9,7 +9,7 @@ Upstream supplementary license/NOTICE files are retained in full; their own scop
 
 
 Component: Go standard library
-Version: go1.27.4
+Version: go1.27.5
 License: BSD-3-Clause
 
 --- LICENSE ---
@@ -709,7 +709,7 @@ shall terminate as of the date such litigation is filed.
 
 
 Component: golang.org/x/net (Go toolchain vendor)
-Version: v0.55.1-0.20260731170536-c1d18010be90
+Version: v0.55.1-0.20261201025511-4a8894ccf416
 License: BSD-3-Clause
 
 --- LICENSE ---

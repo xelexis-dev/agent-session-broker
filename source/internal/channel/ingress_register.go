@@ -455,7 +455,7 @@ func (srv *ingressServer) registerAutomatic(callCtx context.Context, identity br
 	candidate := srv.bindings[identity.SessionID]
 	srv.mu.Unlock()
 	if failure := projectTerminalUpstream(srv.upstream); failure != nil {
-		if candidate != nil && candidate.durable != nil {
+		if terminalProjectError(failure) && candidate != nil && candidate.durable != nil {
 			rememberProjectRefusal(candidate, srv.upstream)
 		}
 		return broker.Session{}, failure

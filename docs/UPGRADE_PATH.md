@@ -6,9 +6,15 @@ English | [한국어](UPGRADE_PATH.ko.md)
 
 New GitHub Releases provide four server executables plus LICENSE and THIRD_PARTY_NOTICES (six assets). On Windows, macOS and Linux, check the published client version with `npm view @xelexis/x-broker version`, prepare it with `npx -y @xelexis/x-broker@<version> --version`, then reconnect MCP. Keep existing client state and credentials. Server-only releases may skip npm publication. Existing Releases and client downloads through 0.14.0 remain available; executable instructions below describe the distribution method used at the time.
 
-This guide covers updates and data migration **through 1.3.3**. See the [installation guide](https://github.com/xelexis-dev/agent-session-broker#readme) for replacing executables and [public releases](https://github.com/xelexis-dev/agent-session-broker/releases) for files and changes. Files for 1.0.2 and earlier remain in the [previous distribution repository](https://github.com/xelexis-dev/agent-session-broker-deploy/releases). Docker images older than 1.0.3 are no longer available; use server executables when upgrading through or restoring those versions.
+This guide covers updates and data migration **through 1.3.4**. See the [installation guide](https://github.com/xelexis-dev/agent-session-broker#readme) for replacing executables and [public releases](https://github.com/xelexis-dev/agent-session-broker/releases) for files and changes. Files for 1.0.2 and earlier remain in the [previous distribution repository](https://github.com/xelexis-dev/agent-session-broker-deploy/releases). Docker images older than 1.0.3 are no longer available; use server executables when upgrading through or restoring those versions.
 
 0.20.0 published only an npm client, with no server Release. Release candidates containing both server and client start at 0.20.1.
+
+## 1.3.3 → 1.3.4
+
+Client 1.3.4 fixes registration getting stuck when local project knowledge reaches 64 KiB. Update the Claude Code or Codex plugin, or install `@xelexis/x-broker@1.3.4` for a manual MCP entry. Restart the MCP server and reconnect each conversation. Then restart or upgrade all remaining 1.3.3 clients in the same project so they reload local project knowledge. Keep existing client state and credentials. Returning to client 1.3.3 can bring the defect back after roughly 125 new credentials in the same project.
+
+Replacing the 1.3.3 server is optional. Server 1.3.4 only changes the recommended client version. To replace it, stop the server, back up all business data, install 1.3.4 and reconnect each conversation. Server rollback requires the complete backup together with the 1.3.3 server.
 
 ## 1.3.2 → 1.3.3
 

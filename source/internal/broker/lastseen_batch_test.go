@@ -49,6 +49,7 @@ func lastSeenSQLite(t *testing.T, n int) (*RemoteService, *time.Time, []string, 
 	s.now = func() time.Time { return now }
 	s.bootedAt = now
 	s.lastFlush = now
+	s.lastExpire = now
 	ids := make([]string, n)
 	for i := range ids {
 		r, err := s.RegisterSession(t.Context(), durableRegister(i+1, "lastseen-"+sessionUUID(i+1), "client-lastseen-0001", durableSecretA, "lease-1", "request-1"))
